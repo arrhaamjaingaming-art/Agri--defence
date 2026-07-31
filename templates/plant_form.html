@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Plant — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ action }} Plant</h1>
+        <p class="page-subtitle">{% if action == 'Add' %}Register a new plant in your garden{% else %}Update plant information{% endif %}</p>
+    </div>
+    <a href="{{ url_for('plants.index') }}" class="btn btn-outline ripple">
+        <i class="fas fa-arrow-left"></i> Back to Plants
+    </a>
+</div>
+
+<div class="form-page-layout">
+    <div class="dash-card form-card">
+        <form action="{{ url_for('plants.add') if action == 'Add' else url_for('plants.edit', plant_id=plant.id) }}"
+              method="POST" enctype="multipart/form-data" class="plant-form" id="plantForm">
+
+            <!-- Image Upload -->
+            <div class="plant-img-upload-section">
+                <div class="plant-img-preview" id="plantImgPreview">
+                    {% if plant and plant.image_path %}
+                    <img src="{{ url_for('static', filename=plant.image_path) }}" id="imgPreviewEl" alt="Plant">
+                    {% else %}
+                    <div class="plant-img-placeholder-big" id="imgPlaceholder">
+                        <i class="fas fa-camera"></i>
+                        <p>Click to add photo</p>
+                    </div>
+                    <img id="imgPreviewEl" style="display:none" alt="Plant">
+                    {% endif %}
+                    <div class="plant-img-overlay" onclick="document.getElementById('plantImageInput').click()">
+                        <i class="fas fa-camera"></i> Change Photo
+                    </div>
+                </div>
+                <input type="file" id="plantImageInput" name="image" accept="image/*" class="file-input-hidden">
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group required">
+                    <label class="form-label">Plant Name *</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-leaf input-icon"></i>
+                        <input type="text" name="name" class="form-input" placeholder="e.g., Tomato, Maize"
+                            value="{{ plant.name if plant else '' }}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Species / Variety</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-dna input-icon"></i>
+                        <input type="text" name="species" class="form-input" placeholder="e.g., Solanum lycopersicum"
+                            value="{{ plant.species if plant and plant.species else '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Location / Field</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-map-marker-alt input-icon"></i>
+                        <input type="text" name="location" class="form-input" placeholder="e.g., Field A, Greenhouse 1"
+                            value="{{ plant.location if plant and plant.location else '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Planting Date</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-calendar input-icon"></i>
+                        <input type="date" name="planted_date" class="form-input"
+                            value="{{ plant.planted_date if plant and plant.planted_date else '' }}">
+                    </div>
+                </div>
+
+                {% if action == 'Edit' %}
+                <div class="form-group">
+                    <label class="form-label">Health Status</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-heartbeat input-icon"></i>
+                        <select name="health_status" class="form-input form-select">
+                            {% for status in health_statuses %}
+                            <option value="{{ status }}" {{ 'selected' if plant and plant.health_status == status }}>
+                                {{ status.capitalize() }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group full-width">
+                <label class="form-label">Notes</label>
+                <div class="input-wrapper">
+                    <textarea name="notes" class="form-input form-textarea" rows="4"
+                        placeholder="Any additional notes about this plant...">{{ plant.notes if plant and plant.notes else '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('plants.index') }}" class="btn btn-outline ripple">Cancel</a>
+                <button type="submit" class="btn btn-primary ripple">
+                    <i class="fas {{ 'fa-plus' if action == 'Add' else 'fa-save' }}"></i>
+                    {{ action }} Plant
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('plantImageInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        const img = document.getElementById('imgPreviewEl');
+        const placeholder = document.getElementById('imgPlaceholder');
+        img.src = ev.target.result;
+        img.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+});
+document.getElementById('plantImgPreview').addEventListener('click', function() {
+    document.getElementById('plantImageInput').click();
+});
+</script>
+{% endblock %}

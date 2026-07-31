@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — Agri Defence V3</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <!-- Left Panel -->
+        <div class="auth-left">
+            <div class="auth-bg-shapes">
+                <div class="bg-shape shape-1"></div>
+                <div class="bg-shape shape-2"></div>
+                <div class="bg-shape shape-3"></div>
+                <div class="bg-shape shape-4"></div>
+            </div>
+            <div class="auth-left-content">
+                <div class="auth-brand">
+                    <div class="auth-logo">🌱</div>
+                    <h1 class="auth-brand-name">Agri Defence</h1>
+                    <p class="auth-brand-version">Version 3.0</p>
+                </div>
+                <div class="auth-tagline">
+                    <h2>Join Thousands<br><span>of Smart Farmers</span></h2>
+                    <p>Get started with AI-powered crop disease detection and intelligent farm management tools.</p>
+                </div>
+                <div class="auth-stats-row">
+                    <div class="auth-stat">
+                        <h3>10K+</h3>
+                        <p>Farmers</p>
+                    </div>
+                    <div class="auth-stat">
+                        <h3>50+</h3>
+                        <p>Diseases</p>
+                    </div>
+                    <div class="auth-stat">
+                        <h3>97%</h3>
+                        <p>Accuracy</p>
+                    </div>
+                    <div class="auth-stat">
+                        <h3>24/7</h3>
+                        <p>Support</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="auth-right">
+            <div class="auth-card">
+                <div class="auth-card-header">
+                    <h2>Create Account</h2>
+                    <p>Start your free Agri Defence journey today</p>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="auth-alert auth-alert-{{ category }}">
+                                <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form action="{{ url_for('auth.register') }}" method="POST" class="auth-form" id="registerForm" novalidate>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-user input-icon"></i>
+                                <input type="text" name="full_name" class="form-input"
+                                    placeholder="John Doe" autocomplete="name">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Username <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-at input-icon"></i>
+                                <input type="text" name="username" class="form-input"
+                                    placeholder="farmer_john" required minlength="3" autocomplete="username">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Email Address <span class="required">*</span></label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-envelope input-icon"></i>
+                            <input type="email" name="email" class="form-input"
+                                placeholder="john@example.com" required autocomplete="email">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Password <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" name="password" id="regPassword" class="form-input"
+                                    placeholder="Min. 6 characters" required minlength="6">
+                                <button type="button" class="toggle-password" id="toggleRegPassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength" id="strengthBar">
+                                <div class="strength-fill" id="strengthFill"></div>
+                            </div>
+                            <p class="strength-text" id="strengthText"></p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Confirm Password <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" name="confirm_password" id="confirmPassword" class="form-input"
+                                    placeholder="Repeat password" required>
+                            </div>
+                            <p class="match-text" id="matchText"></p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" required id="termsCheck">
+                            <span class="checkbox-custom"></span>
+                            I agree to the <a href="#" class="inline-link">Terms of Service</a> and <a href="#" class="inline-link">Privacy Policy</a>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="auth-submit-btn" id="registerBtn">
+                        <span class="btn-text">Create Account</span>
+                        <i class="fas fa-arrow-right"></i>
+                        <div class="btn-loader"></div>
+                    </button>
+                </form>
+
+                <p class="auth-switch">
+                    Already have an account? <a href="{{ url_for('auth.login') }}">Sign in →</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Password visibility
+        document.getElementById('toggleRegPassword').addEventListener('click', function() {
+            const input = document.getElementById('regPassword');
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+
+        // Password strength
+        document.getElementById('regPassword').addEventListener('input', function() {
+            const val = this.value;
+            const fill = document.getElementById('strengthFill');
+            const text = document.getElementById('strengthText');
+            let strength = 0;
+            if (val.length >= 6) strength++;
+            if (val.length >= 10) strength++;
+            if (/[A-Z]/.test(val)) strength++;
+            if (/[0-9]/.test(val)) strength++;
+            if (/[^A-Za-z0-9]/.test(val)) strength++;
+            const levels = ['', 'Very Weak', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+            const colors = ['', '#f44336', '#ff9800', '#ffeb3b', '#8bc34a', '#4caf50'];
+            fill.style.width = (strength * 20) + '%';
+            fill.style.background = colors[strength] || '';
+            text.textContent = levels[strength] || '';
+            text.style.color = colors[strength] || '';
+        });
+
+        // Password match
+        document.getElementById('confirmPassword').addEventListener('input', function() {
+            const pass = document.getElementById('regPassword').value;
+            const text = document.getElementById('matchText');
+            if (this.value === pass && pass.length > 0) {
+                text.textContent = '✓ Passwords match';
+                text.style.color = '#4caf50';
+            } else if (this.value.length > 0) {
+                text.textContent = '✗ Passwords do not match';
+                text.style.color = '#f44336';
+            } else {
+                text.textContent = '';
+            }
+        });
+
+        // Form submit
+        document.getElementById('registerForm').addEventListener('submit', function() {
+            const btn = document.getElementById('registerBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+        });
+    </script>
+</body>
+</html>

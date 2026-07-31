@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Reports — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Reports & Analytics</h1>
+        <p class="page-subtitle">Detailed insights into your farm's health and scanning activity</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline ripple" onclick="window.print()">
+            <i class="fas fa-file-pdf"></i> Export PDF
+        </button>
+        <button class="btn btn-outline ripple" onclick="exportCSV()">
+            <i class="fas fa-file-csv"></i> Export CSV
+        </button>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="stats-grid">
+    <div class="stat-card glass" style="--accent:#2196F3">
+        <div class="stat-icon-wrap blue"><i class="fas fa-microscope"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Total Scans</p>
+            <h2 class="stat-value counter" data-target="{{ stats.total_scans }}">0</h2>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-microscope"></i></div>
+    </div>
+    <div class="stat-card glass" style="--accent:#4CAF50">
+        <div class="stat-icon-wrap green"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Healthy Scans</p>
+            <h2 class="stat-value counter" data-target="{{ stats.healthy_scans }}">0</h2>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-check-circle"></i></div>
+    </div>
+    <div class="stat-card glass" style="--accent:#F44336">
+        <div class="stat-icon-wrap red"><i class="fas fa-virus"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Diseased Scans</p>
+            <h2 class="stat-value counter" data-target="{{ stats.diseased_scans }}">0</h2>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-virus"></i></div>
+    </div>
+    <div class="stat-card glass" style="--accent:#8BC34A">
+        <div class="stat-icon-wrap lime"><i class="fas fa-percentage"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Health Rate</p>
+            <h2 class="stat-value">{{ stats.health_rate }}%</h2>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-percentage"></i></div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="dashboard-grid">
+    <div class="dash-card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">Weekly Scan Activity</h3>
+            <p class="card-subtitle">Scans per day over the last 7 days</p>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="weeklyBarChart"></canvas>
+        </div>
+    </div>
+    <div class="dash-card chart-card small-chart">
+        <div class="card-header">
+            <h3 class="card-title">Healthy vs Diseased</h3>
+            <p class="card-subtitle">Overall scan outcome distribution</p>
+        </div>
+        <div class="chart-wrapper donut-wrap">
+            <canvas id="healthPieChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="dashboard-grid">
+    <div class="dash-card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">Disease Distribution</h3>
+            <p class="card-subtitle">Most frequently detected diseases</p>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="diseaseBarChart"></canvas>
+        </div>
+    </div>
+    <div class="dash-card">
+        <div class="card-header">
+            <h3 class="card-title">Top Diseases Detected</h3>
+            <p class="card-subtitle">Ranked by frequency with confidence averages</p>
+        </div>
+        {% if top_diseases %}
+        <div class="top-diseases-list">
+            {% for d in top_diseases %}
+            <div class="top-disease-item">
+                <div class="disease-rank">{{ loop.index }}</div>
+                <div class="disease-info">
+                    <p class="disease-name-text">{{ d.disease_name }}</p>
+                    <div class="disease-bar-wrap">
+                        <div class="disease-bar" style="width:{{ [d.count * 20, 100]|min }}%"></div>
+                    </div>
+                </div>
+                <div class="disease-stats">
+                    <span class="disease-count">{{ d.count }}x</span>
+                    <span class="disease-confidence">{{ "%.0f"|format(d.avg_confidence) }}% avg</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state small">
+            <i class="fas fa-chart-bar"></i>
+            <p>No disease data yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Monthly Summary Table -->
+{% if monthly_rows %}
+<div class="dash-card">
+    <div class="card-header">
+        <h3 class="card-title">Monthly Summary</h3>
+        <p class="card-subtitle">Scan activity and health trends by month</p>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Total Scans</th>
+                    <th>Healthy</th>
+                    <th>Diseased</th>
+                    <th>Health Rate</th>
+                    <th>Trend</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in monthly_rows %}
+                {% set diseased = row.total - row.healthy_count %}
+                {% set rate = (row.healthy_count / row.total * 100)|int if row.total > 0 else 0 %}
+                <tr>
+                    <td><strong>{{ row.month }}</strong></td>
+                    <td>{{ row.total }}</td>
+                    <td><span class="badge badge-success small">{{ row.healthy_count }}</span></td>
+                    <td><span class="badge badge-danger small">{{ diseased }}</span></td>
+                    <td>
+                        <div class="mini-confidence-bar wide">
+                            <div class="mini-confidence-fill {{ 'green' if rate > 70 else 'orange' if rate > 40 else 'red' }}"
+                                 style="width:{{ rate }}%"></div>
+                        </div>
+                        {{ rate }}%
+                    </td>
+                    <td>
+                        {% if rate > 70 %}
+                        <span class="trend-icon positive"><i class="fas fa-arrow-up"></i> Good</span>
+                        {% elif rate > 40 %}
+                        <span class="trend-icon neutral"><i class="fas fa-minus"></i> Fair</span>
+                        {% else %}
+                        <span class="trend-icon negative"><i class="fas fa-arrow-down"></i> Poor</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const weeklyLabels = {{ weekly_labels | tojson }};
+const weeklyData = {{ weekly_data | tojson }};
+const diseaseLabels = {{ disease_labels | tojson }};
+const diseaseCounts = {{ disease_counts | tojson }};
+const healthyDiseased = {{ healthy_diseased | tojson }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const gridColor = 'rgba(0,0,0,0.05)';
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#888';
+
+    // Weekly bar
+    new Chart(document.getElementById('weeklyBarChart'), {
+        type: 'bar',
+        data: {
+            labels: weeklyLabels,
+            datasets: [{
+                label: 'Scans',
+                data: weeklyData,
+                backgroundColor: 'rgba(76,175,80,0.75)',
+                borderColor: '#4CAF50',
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize:1, color:textColor }, grid:{color:gridColor} },
+                x: { ticks:{color:textColor}, grid:{display:false} }
+            }
+        }
+    });
+
+    // Health pie
+    new Chart(document.getElementById('healthPieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Healthy', 'Diseased'],
+            datasets: [{
+                data: healthyDiseased,
+                backgroundColor: ['#4CAF50','#F44336'],
+                borderWidth: 3,
+                borderColor: 'var(--card-bg)',
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color:textColor, padding:20, usePointStyle:true }
+                }
+            }
+        }
+    });
+
+    // Disease bar
+    if (diseaseLabels.length > 0) {
+        new Chart(document.getElementById('diseaseBarChart'), {
+            type: 'bar',
+            data: {
+                labels: diseaseLabels,
+                datasets: [{
+                    label: 'Occurrences',
+                    data: diseaseCounts,
+                    backgroundColor: [
+                        'rgba(244,67,54,0.75)','rgba(255,152,0,0.75)','rgba(255,235,59,0.75)',
+                        'rgba(76,175,80,0.75)','rgba(33,150,243,0.75)','rgba(156,39,176,0.75)',
+                        'rgba(0,188,212,0.75)','rgba(255,87,34,0.75)'
+                    ],
+                    borderRadius: 8,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend:{display:false} },
+                scales: {
+                    x: { beginAtZero:true, ticks:{stepSize:1,color:textColor}, grid:{color:gridColor} },
+                    y: { ticks:{color:textColor}, grid:{display:false} }
+                }
+            }
+        });
+    }
+
+    // Animated counters
+    document.querySelectorAll('.counter').forEach(el => {
+        const target = parseInt(el.dataset.target) || 0;
+        let current = 0;
+        const step = Math.max(1, Math.ceil(target/40));
+        const t = setInterval(() => {
+            current = Math.min(current+step, target);
+            el.textContent = current;
+            if (current >= target) clearInterval(t);
+        }, 30);
+    });
+});
+
+function exportCSV() {
+    const data = [
+        ['Metric','Value'],
+        ['Total Scans', '{{ stats.total_scans }}'],
+        ['Healthy Scans', '{{ stats.healthy_scans }}'],
+        ['Diseased Scans', '{{ stats.diseased_scans }}'],
+        ['Health Rate', '{{ stats.health_rate }}%'],
+    ];
+    const csv = data.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'agri-defence-report.csv'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV exported successfully!', 'success');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}History — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Scan History</h1>
+        <p class="page-subtitle">Complete timeline of all your plant scans</p>
+    </div>
+    <a href="{{ url_for('scanner.index') }}" class="btn btn-primary ripple">
+        <i class="fas fa-microscope"></i> New Scan
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="dash-card filter-bar">
+    <form method="GET" action="{{ url_for('history.index') }}" class="filter-form">
+        <div class="input-wrapper search-input-wrap">
+            <i class="fas fa-search input-icon"></i>
+            <input type="text" name="search" value="{{ search }}" placeholder="Search scans..." class="form-input">
+        </div>
+        <div class="filter-selects">
+            <select name="disease" class="form-input form-select">
+                <option value="">All Diseases</option>
+                {% for d in diseases %}
+                <option value="{{ d.disease_key }}" {% if disease_filter == d.disease_key %}selected{% endif %}>
+                    {{ d.disease_name }}
+                </option>
+                {% endfor %}
+            </select>
+            <select name="plant" class="form-input form-select">
+                <option value="">All Plants</option>
+                {% for p in plants_list %}
+                <option value="{{ p.plant_name }}" {% if plant_filter == p.plant_name %}selected{% endif %}>
+                    {{ p.plant_name }}
+                </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary ripple"><i class="fas fa-filter"></i> Filter</button>
+            {% if search or disease_filter or plant_filter %}
+            <a href="{{ url_for('history.index') }}" class="btn btn-outline ripple"><i class="fas fa-times"></i> Clear</a>
+            {% endif %}
+        </div>
+    </form>
+    <p class="results-count">{{ total }} result{{ 's' if total != 1 }}</p>
+</div>
+
+{% if scans %}
+<div class="history-timeline">
+    {% for scan in scans %}
+    <div class="history-item {{ 'healthy' if scan.is_healthy else 'diseased' }}">
+        <div class="history-connector">
+            <div class="history-dot {{ 'healthy' if scan.is_healthy else 'diseased' }}">
+                <i class="fas {{ 'fa-check' if scan.is_healthy else 'fa-virus' }}"></i>
+            </div>
+            <div class="history-line"></div>
+        </div>
+        <div class="history-card dash-card">
+            <div class="history-card-header">
+                <div class="history-plant-info">
+                    <h3 class="history-plant-name">
+                        <i class="fas fa-seedling"></i>
+                        {{ scan.plant_name or 'Unknown Plant' }}
+                    </h3>
+                    <span class="history-date"><i class="fas fa-clock"></i> {{ scan.created_at[:16] }}</span>
+                </div>
+                <div class="history-badges">
+                    <span class="badge {{ 'badge-success' if scan.is_healthy else 'badge-danger' }}">
+                        {{ 'Healthy' if scan.is_healthy else 'Disease Detected' }}
+                    </span>
+                    {% if scan.severity and scan.severity != 'none' %}
+                    <span class="badge badge-{{ 'warning' if scan.severity == 'mild' else 'orange' if scan.severity == 'moderate' else 'danger' }}">
+                        {{ scan.severity.capitalize() }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="history-card-body">
+                {% if scan.image_path %}
+                <div class="history-img-wrap">
+                    <img src="{{ url_for('static', filename=scan.image_path) }}" alt="Scan" class="history-img"
+                        onerror="this.style.display='none'">
+                </div>
+                {% endif %}
+                <div class="history-details">
+                    <div class="history-detail-row">
+                        <span class="detail-label"><i class="fas fa-diagnoses"></i> Disease</span>
+                        <span class="detail-value">{{ scan.disease_name or 'N/A' }}</span>
+                    </div>
+                    <div class="history-detail-row">
+                        <span class="detail-label"><i class="fas fa-percentage"></i> Confidence</span>
+                        <span class="detail-value">
+                            <div class="mini-confidence-bar">
+                                <div class="mini-confidence-fill {{ 'green' if (scan.confidence or 0) > 80 else 'orange' }}"
+                                     style="width:{{ scan.confidence or 0 }}%"></div>
+                            </div>
+                            {{ scan.confidence or 0 }}%
+                        </span>
+                    </div>
+                    {% if scan.description %}
+                    <div class="history-detail-row full">
+                        <span class="detail-label"><i class="fas fa-info-circle"></i> Description</span>
+                        <span class="detail-value">{{ scan.description[:150] }}{% if scan.description|length > 150 %}...{% endif %}</span>
+                    </div>
+                    {% endif %}
+                    {% if scan.treatment and not scan.is_healthy %}
+                    <div class="history-detail-row full treatment">
+                        <span class="detail-label"><i class="fas fa-prescription-bottle-alt"></i> Treatment</span>
+                        <span class="detail-value">{{ scan.treatment[:150] }}{% if scan.treatment|length > 150 %}...{% endif %}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a href="?page={{ page-1 }}&search={{ search }}&disease={{ disease_filter }}&plant={{ plant_filter }}"
+       class="page-btn"><i class="fas fa-chevron-left"></i></a>
+    {% endif %}
+    {% for p in range(1, total_pages+1) %}
+    <a href="?page={{ p }}&search={{ search }}&disease={{ disease_filter }}&plant={{ plant_filter }}"
+       class="page-btn {{ 'active' if p == page }}">{{ p }}</a>
+    {% endfor %}
+    {% if page < total_pages %}
+    <a href="?page={{ page+1 }}&search={{ search }}&disease={{ disease_filter }}&plant={{ plant_filter }}"
+       class="page-btn"><i class="fas fa-chevron-right"></i></a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-page-state">
+    <div class="empty-icon"><i class="fas fa-history"></i></div>
+    <h2>No Scan History</h2>
+    <p>{% if search or disease_filter %}No results match your filters{% else %}Start scanning your plants to build a history{% endif %}</p>
+    <a href="{{ url_for('scanner.index') }}" class="btn btn-primary large ripple">
+        <i class="fas fa-microscope"></i> Scan a Plant
+    </a>
+</div>
+{% endif %}
+{% endblock %}

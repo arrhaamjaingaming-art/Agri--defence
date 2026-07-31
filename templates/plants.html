@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}My Plants — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Plants</h1>
+        <p class="page-subtitle">Manage and monitor all your crops</p>
+    </div>
+    <a href="{{ url_for('plants.add') }}" class="btn btn-primary ripple">
+        <i class="fas fa-plus"></i> Add New Plant
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="dash-card filter-bar">
+    <form method="GET" action="{{ url_for('plants.index') }}" class="filter-form">
+        <div class="search-filter-wrap">
+            <div class="input-wrapper search-input-wrap">
+                <i class="fas fa-search input-icon"></i>
+                <input type="text" name="search" value="{{ search }}" placeholder="Search plants..." class="form-input">
+            </div>
+        </div>
+        <div class="filter-selects">
+            <select name="status" class="form-input form-select">
+                <option value="">All Status</option>
+                {% for status in health_statuses %}
+                <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>
+                    {{ status.capitalize() }}
+                </option>
+                {% endfor %}
+            </select>
+            <select name="sort" class="form-input form-select">
+                <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Newest First</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                <option value="health" {% if sort_by == 'health' %}selected{% endif %}>Health Status</option>
+            </select>
+            <button type="submit" class="btn btn-primary ripple">
+                <i class="fas fa-filter"></i> Filter
+            </button>
+            {% if search or status_filter %}
+            <a href="{{ url_for('plants.index') }}" class="btn btn-outline ripple">
+                <i class="fas fa-times"></i> Clear
+            </a>
+            {% endif %}
+        </div>
+    </form>
+    <div class="view-toggle">
+        <button class="view-btn active" id="gridViewBtn" title="Grid view"><i class="fas fa-th"></i></button>
+        <button class="view-btn" id="listViewBtn" title="List view"><i class="fas fa-list"></i></button>
+    </div>
+</div>
+
+{% if plants %}
+<!-- Plants Grid -->
+<div class="plants-grid" id="plantsGrid">
+    {% for plant in plants %}
+    <div class="plant-card ripple" data-health="{{ plant.health_status }}">
+        <div class="plant-img-wrap">
+            {% if plant.image_path %}
+            <img src="{{ url_for('static', filename=plant.image_path) }}" alt="{{ plant.name }}" class="plant-img">
+            {% else %}
+            <div class="plant-img-placeholder">
+                <i class="fas fa-seedling"></i>
+            </div>
+            {% endif %}
+            <div class="plant-health-badge {{ plant.health_status }}">
+                <i class="fas {{ 'fa-check' if plant.health_status == 'healthy' else 'fa-exclamation-triangle' if plant.health_status == 'diseased' else 'fa-sync-alt' }}"></i>
+                {{ plant.health_status.capitalize() }}
+            </div>
+            <div class="plant-card-actions">
+                <a href="{{ url_for('plants.edit', plant_id=plant.id) }}" class="plant-action-btn edit" title="Edit">
+                    <i class="fas fa-pen"></i>
+                </a>
+                <a href="{{ url_for('scanner.index') }}" class="plant-action-btn scan" title="Scan">
+                    <i class="fas fa-microscope"></i>
+                </a>
+                <form action="{{ url_for('plants.delete', plant_id=plant.id) }}" method="POST" class="inline-form"
+                    onsubmit="return confirm('Remove {{ plant.name }}?')">
+                    <button type="submit" class="plant-action-btn delete" title="Delete">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="plant-card-body">
+            <h3 class="plant-name">{{ plant.name }}</h3>
+            {% if plant.species %}
+            <p class="plant-species"><i class="fas fa-dna"></i> {{ plant.species }}</p>
+            {% endif %}
+            {% if plant.location %}
+            <p class="plant-location"><i class="fas fa-map-marker-alt"></i> {{ plant.location }}</p>
+            {% endif %}
+            {% if plant.planted_date %}
+            <p class="plant-date"><i class="fas fa-calendar-alt"></i> Planted: {{ plant.planted_date }}</p>
+            {% endif %}
+            {% if plant.notes %}
+            <p class="plant-notes">{{ plant.notes[:80] }}{% if plant.notes|length > 80 %}...{% endif %}</p>
+            {% endif %}
+        </div>
+        <div class="plant-card-footer">
+            <a href="{{ url_for('scanner.index') }}" class="btn btn-primary small ripple w-full">
+                <i class="fas fa-microscope"></i> Scan Now
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-page-state">
+    <div class="empty-icon">
+        <i class="fas fa-seedling"></i>
+    </div>
+    <h2>No Plants Yet</h2>
+    <p>Start by adding your first plant to monitor its health</p>
+    <a href="{{ url_for('plants.add') }}" class="btn btn-primary large ripple">
+        <i class="fas fa-plus"></i> Add Your First Plant
+    </a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('gridViewBtn').addEventListener('click', function() {
+    document.getElementById('plantsGrid').className = 'plants-grid';
+    this.classList.add('active');
+    document.getElementById('listViewBtn').classList.remove('active');
+});
+document.getElementById('listViewBtn').addEventListener('click', function() {
+    document.getElementById('plantsGrid').className = 'plants-list';
+    this.classList.add('active');
+    document.getElementById('gridViewBtn').classList.remove('active');
+});
+</script>
+{% endblock %}

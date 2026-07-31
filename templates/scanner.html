@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% block title %}AI Scanner — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">AI Disease Scanner</h1>
+        <p class="page-subtitle">Upload a plant image for instant AI-powered disease detection</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('history.index') }}" class="btn btn-outline ripple">
+            <i class="fas fa-history"></i> Scan History
+        </a>
+    </div>
+</div>
+
+<div class="scanner-layout">
+    <!-- Upload Panel -->
+    <div class="scanner-upload-panel">
+        <div class="dash-card scanner-card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-upload"></i> Upload Plant Image</h3>
+                <span class="badge badge-ai"><i class="fas fa-robot"></i> AI Powered</span>
+            </div>
+
+            <form id="scannerForm" enctype="multipart/form-data">
+                <!-- Drop Zone -->
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-content" id="dropContent">
+                        <div class="drop-zone-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <h3>Drag & Drop your image here</h3>
+                        <p>or click to browse files</p>
+                        <p class="drop-hint">Supports: JPG, PNG, GIF, WEBP — Max 16MB</p>
+                        <div class="drop-zone-btns">
+                            <button type="button" class="btn btn-primary ripple" id="browseBtn">
+                                <i class="fas fa-folder-open"></i> Browse Files
+                            </button>
+                            <button type="button" class="btn btn-outline ripple" id="cameraBtn">
+                                <i class="fas fa-camera"></i> Use Camera
+                            </button>
+                        </div>
+                    </div>
+                    <div class="preview-container" id="previewContainer" style="display:none">
+                        <img id="imagePreview" src="" alt="Preview" class="preview-img">
+                        <div class="preview-overlay">
+                            <button type="button" class="preview-change-btn ripple" id="changeImageBtn">
+                                <i class="fas fa-sync-alt"></i> Change Image
+                            </button>
+                        </div>
+                        <div class="preview-scan-grid" id="scanGrid"></div>
+                    </div>
+                    <input type="file" id="imageInput" name="image" accept="image/*" class="file-input-hidden" capture>
+                </div>
+
+                <!-- Plant Info -->
+                <div class="scan-info-section">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Plant (optional)</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-seedling input-icon"></i>
+                                <select name="plant_id" id="plantSelect" class="form-input form-select">
+                                    <option value="">-- Select from your plants --</option>
+                                    {% for plant in plants %}
+                                    <option value="{{ plant.id }}">{{ plant.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Plant Name / Label</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-tag input-icon"></i>
+                                <input type="text" name="plant_name" id="plantNameInput" class="form-input"
+                                    placeholder="e.g., Tomato, Maize...">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analyze Button -->
+                <button type="button" class="analyze-btn ripple" id="analyzeBtn" disabled>
+                    <div class="analyze-btn-content" id="analyzeBtnContent">
+                        <i class="fas fa-robot"></i>
+                        <span>Analyze with AI</span>
+                    </div>
+                    <div class="analyze-btn-loader" id="analyzeBtnLoader" style="display:none">
+                        <div class="scan-pulse"></div>
+                        <span>Scanning...</span>
+                    </div>
+                </button>
+
+                <!-- Scanning Animation -->
+                <div class="scanning-animation" id="scanningAnimation" style="display:none">
+                    <div class="scan-stages">
+                        <div class="scan-stage" id="stage1"><i class="fas fa-image"></i> Preprocessing image...</div>
+                        <div class="scan-stage" id="stage2"><i class="fas fa-brain"></i> Running AI model...</div>
+                        <div class="scan-stage" id="stage3"><i class="fas fa-search"></i> Analyzing patterns...</div>
+                        <div class="scan-stage" id="stage4"><i class="fas fa-check-circle"></i> Generating report...</div>
+                    </div>
+                    <div class="scan-progress-bar">
+                        <div class="scan-progress-fill" id="scanProgressFill"></div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tips Card -->
+        <div class="dash-card tips-card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-lightbulb"></i> Scanning Tips</h3>
+            </div>
+            <ul class="tips-list">
+                <li><i class="fas fa-check-circle"></i> Use clear, well-lit images for best results</li>
+                <li><i class="fas fa-check-circle"></i> Focus on the affected area of the plant</li>
+                <li><i class="fas fa-check-circle"></i> Avoid blurry or heavily filtered photos</li>
+                <li><i class="fas fa-check-circle"></i> Multiple scans improve accuracy tracking</li>
+                <li><i class="fas fa-check-circle"></i> Scan leaves, stems, and roots separately</li>
+            </ul>
+            <div class="supported-crops">
+                <p class="tips-subtitle">Supported Crops</p>
+                <div class="crop-tags">
+                    {% for crop in ['Tomato','Maize','Potato','Rice','Wheat','Banana','Coffee','Cassava','Bean'] %}
+                    <span class="crop-tag">{{ crop }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Panel -->
+    <div class="scanner-result-panel" id="resultPanel" style="display:none">
+        <div class="dash-card result-card" id="resultCard">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-file-medical"></i> Scan Result</h3>
+                <div class="result-actions">
+                    <button class="btn btn-outline small ripple" onclick="printResult()"><i class="fas fa-print"></i> Print</button>
+                    <button class="btn btn-outline small ripple" onclick="resetScanner()"><i class="fas fa-redo"></i> New Scan</button>
+                </div>
+            </div>
+
+            <!-- Result Header -->
+            <div class="result-header" id="resultHeader">
+                <div class="result-status-icon" id="resultIcon">
+                    <i class="fas fa-check-circle" id="resultIconFa"></i>
+                </div>
+                <div class="result-title-block">
+                    <h2 class="result-disease-name" id="resultDiseaseName">—</h2>
+                    <div class="result-badges">
+                        <span class="badge" id="resultSeverityBadge">—</span>
+                        <span class="badge badge-info" id="resultHealthBadge">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confidence Bar -->
+            <div class="confidence-section">
+                <div class="confidence-header">
+                    <span>Confidence Level</span>
+                    <strong id="confidenceValue">—</strong>
+                </div>
+                <div class="confidence-bar-bg">
+                    <div class="confidence-bar-fill" id="confidenceFill"></div>
+                </div>
+                <div class="confidence-labels">
+                    <span>Low</span><span>Medium</span><span>High</span><span>Very High</span>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="result-section">
+                <h4><i class="fas fa-info-circle"></i> Disease Description</h4>
+                <p id="resultDescription">—</p>
+            </div>
+
+            <!-- Treatment -->
+            <div class="result-section treatment-section">
+                <h4><i class="fas fa-prescription-bottle-alt"></i> Recommended Treatment</h4>
+                <p id="resultTreatment">—</p>
+            </div>
+
+            <!-- Prevention -->
+            <div class="result-section prevention-section">
+                <h4><i class="fas fa-shield-alt"></i> Prevention Strategy</h4>
+                <p id="resultPrevention">—</p>
+            </div>
+
+            <!-- Scanned Image -->
+            <div class="result-section">
+                <h4><i class="fas fa-image"></i> Scanned Image</h4>
+                <img id="resultImage" src="" alt="Scanned" class="result-img">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const imageInput = document.getElementById('imageInput');
+const browseBtn = document.getElementById('browseBtn');
+const cameraBtn = document.getElementById('cameraBtn');
+const changeImageBtn = document.getElementById('changeImageBtn');
+const previewContainer = document.getElementById('previewContainer');
+const dropContent = document.getElementById('dropContent');
+const imagePreview = document.getElementById('imagePreview');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const resultPanel = document.getElementById('resultPanel');
+const plantSelect = document.getElementById('plantSelect');
+const plantNameInput = document.getElementById('plantNameInput');
+
+let selectedFile = null;
+
+browseBtn.addEventListener('click', () => imageInput.click());
+changeImageBtn.addEventListener('click', () => { selectedFile = null; resetUploadUI(); });
+cameraBtn.addEventListener('click', () => {
+    imageInput.setAttribute('capture', 'environment');
+    imageInput.click();
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+});
+imageInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+    if (!file.type.startsWith('image/')) { showToast('Please select a valid image file.', 'error'); return; }
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+        imagePreview.src = e.target.result;
+        dropContent.style.display = 'none';
+        previewContainer.style.display = 'block';
+        analyzeBtn.disabled = false;
+        showToast('Image ready for analysis!', 'success');
+    };
+    reader.readAsDataURL(file);
+}
+
+function resetUploadUI() {
+    dropContent.style.display = 'flex';
+    previewContainer.style.display = 'none';
+    analyzeBtn.disabled = true;
+    imageInput.value = '';
+    resultPanel.style.display = 'none';
+}
+
+plantSelect.addEventListener('change', function() {
+    const sel = this.options[this.selectedIndex];
+    if (sel.value) plantNameInput.value = sel.text;
+});
+
+analyzeBtn.addEventListener('click', async function() {
+    if (!selectedFile) { showToast('Please select an image first.', 'warning'); return; }
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+    formData.append('plant_id', plantSelect.value);
+    formData.append('plant_name', plantNameInput.value || 'Unknown Plant');
+
+    // Show loader
+    document.getElementById('analyzeBtnContent').style.display = 'none';
+    document.getElementById('analyzeBtnLoader').style.display = 'flex';
+    analyzeBtn.disabled = true;
+    document.getElementById('scanningAnimation').style.display = 'block';
+    resultPanel.style.display = 'none';
+
+    // Animated stages
+    const stages = ['stage1','stage2','stage3','stage4'];
+    const progressFill = document.getElementById('scanProgressFill');
+    for (let i = 0; i < stages.length; i++) {
+        await new Promise(r => setTimeout(r, 600));
+        document.getElementById(stages[i]).classList.add('active');
+        progressFill.style.width = ((i+1) * 25) + '%';
+    }
+
+    try {
+        const response = await fetch('{{ url_for("scanner.analyze") }}', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            renderResult(data);
+        } else {
+            showToast(data.error || 'Analysis failed. Please try again.', 'error');
+        }
+    } catch(e) {
+        showToast('Network error. Please check your connection.', 'error');
+    }
+
+    document.getElementById('analyzeBtnContent').style.display = 'flex';
+    document.getElementById('analyzeBtnLoader').style.display = 'none';
+    analyzeBtn.disabled = false;
+    document.getElementById('scanningAnimation').style.display = 'none';
+    stages.forEach(s => document.getElementById(s).classList.remove('active'));
+    progressFill.style.width = '0%';
+});
+
+function renderResult(data) {
+    document.getElementById('resultDiseaseName').textContent = data.disease_name;
+    document.getElementById('resultDescription').textContent = data.description;
+    document.getElementById('resultTreatment').textContent = data.treatment;
+    document.getElementById('resultPrevention').textContent = data.prevention;
+    document.getElementById('confidenceValue').textContent = data.confidence + '%';
+    document.getElementById('confidenceFill').style.width = data.confidence + '%';
+    document.getElementById('resultImage').src = '/static/' + data.image_path;
+
+    const icon = document.getElementById('resultIconFa');
+    const statusIcon = document.getElementById('resultIcon');
+    const severityBadge = document.getElementById('resultSeverityBadge');
+    const healthBadge = document.getElementById('resultHealthBadge');
+
+    if (data.is_healthy) {
+        icon.className = 'fas fa-check-circle';
+        statusIcon.className = 'result-status-icon healthy';
+        severityBadge.textContent = 'Healthy';
+        severityBadge.className = 'badge badge-success';
+        healthBadge.textContent = '✓ No disease detected';
+        healthBadge.className = 'badge badge-success';
+        document.getElementById('confidenceFill').style.background = '#4CAF50';
+    } else {
+        icon.className = 'fas fa-virus';
+        statusIcon.className = 'result-status-icon diseased';
+        severityBadge.textContent = (data.severity || 'unknown').toUpperCase();
+        const sevColors = { mild:'badge-warning', moderate:'badge-orange', severe:'badge-danger', none:'badge-success' };
+        severityBadge.className = 'badge ' + (sevColors[data.severity] || 'badge-warning');
+        healthBadge.textContent = '⚠ Disease Detected';
+        healthBadge.className = 'badge badge-danger';
+        const confColor = data.confidence > 85 ? '#f44336' : data.confidence > 70 ? '#ff9800' : '#ffeb3b';
+        document.getElementById('confidenceFill').style.background = confColor;
+    }
+
+    resultPanel.style.display = 'block';
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Analysis complete!', 'success');
+}
+
+function resetScanner() {
+    selectedFile = null;
+    resetUploadUI();
+}
+
+function printResult() {
+    window.print();
+}
+</script>
+{% endblock %}

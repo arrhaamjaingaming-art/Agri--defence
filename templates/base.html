@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ session.get('theme', 'light') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Agri Defence V3{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loader-container">
+            <div class="loader-logo">🌱</div>
+            <div class="loader-ring"></div>
+            <p class="loader-text">Agri Defence V3</p>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🌱</span>
+                    <span class="logo-text">Agri Defence</span>
+                </div>
+                <button class="sidebar-toggle btn-ghost" id="sidebarToggle" title="Collapse sidebar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-search">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Quick search..." id="sidebarSearch">
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="nav-section-label">MAIN MENU</p>
+                <ul>
+                    <li class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                        <a href="{{ url_for('dashboard.index') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-tachometer-alt"></i></div>
+                            <span class="nav-text">Dashboard</span>
+                            <div class="active-bar"></div>
+                        </a>
+                    </li>
+                    <li class="nav-item {% if active_page == 'scanner' %}active{% endif %}">
+                        <a href="{{ url_for('scanner.index') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-microscope"></i></div>
+                            <span class="nav-text">AI Scan</span>
+                            <span class="nav-badge">AI</span>
+                            <div class="active-bar"></div>
+                        </a>
+                    </li>
+                    <li class="nav-item {% if active_page == 'plants' %}active{% endif %}">
+                        <a href="{{ url_for('plants.index') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-seedling"></i></div>
+                            <span class="nav-text">My Plants</span>
+                            <div class="active-bar"></div>
+                        </a>
+                    </li>
+                    <li class="nav-item {% if active_page == 'history' %}active{% endif %}">
+                        <a href="{{ url_for('history.index') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-history"></i></div>
+                            <span class="nav-text">History</span>
+                            <div class="active-bar"></div>
+                        </a>
+                    </li>
+                    <li class="nav-item {% if active_page == 'reports' %}active{% endif %}">
+                        <a href="{{ url_for('reports.index') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-chart-bar"></i></div>
+                            <span class="nav-text">Reports</span>
+                            <div class="active-bar"></div>
+                        </a>
+                    </li>
+                </ul>
+
+                <p class="nav-section-label">ACCOUNT</p>
+                <ul>
+                    <li class="nav-item {% if active_page == 'settings' %}active{% endif %}">
+                        <a href="{{ url_for('settings.index') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-cog"></i></div>
+                            <span class="nav-text">Settings</span>
+                            <div class="active-bar"></div>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('auth.logout') }}" class="nav-link ripple">
+                            <div class="nav-icon-wrap"><i class="fas fa-sign-out-alt"></i></div>
+                            <span class="nav-text">Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+                <div class="sidebar-user-info">
+                    <p class="sidebar-username">{{ session.get('username', 'User') }}</p>
+                    <p class="sidebar-role">
+                        <span class="status-dot online"></span>Farmer
+                    </p>
+                </div>
+                <button class="sidebar-user-menu btn-ghost" title="User menu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="main-area" id="mainArea">
+            <!-- Top Navbar -->
+            <header class="top-navbar" id="topNavbar">
+                <div class="navbar-left">
+                    <button class="mobile-menu-btn btn-ghost" id="mobileMenuBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="greeting-block">
+                        <span id="timeGreeting" class="greeting-text">Good Morning</span>
+                        <span class="greeting-name">, <strong>{{ session.get('username', 'Farmer') }}</strong>! 👋</span>
+                    </div>
+                </div>
+
+                <div class="navbar-center">
+                    <div class="global-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Search plants, diseases, reports..." class="global-search-input" id="globalSearch">
+                        <span class="search-kbd">⌘K</span>
+                    </div>
+                </div>
+
+                <div class="navbar-right">
+                    <button class="icon-action-btn ripple" id="themeToggleBtn" title="Toggle theme">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+
+                    <div class="notif-wrapper" id="notifWrapper">
+                        <button class="icon-action-btn ripple" id="notifBtn">
+                            <i class="fas fa-bell"></i>
+                            <span class="notif-dot"></span>
+                        </button>
+                        <div class="notif-panel" id="notifPanel">
+                            <div class="panel-header">
+                                <h4>Notifications</h4>
+                                <button class="btn-link mark-read-btn">Mark all read</button>
+                            </div>
+                            <div class="notif-list">
+                                <div class="notif-item unread">
+                                    <div class="notif-icon-wrap warn"><i class="fas fa-virus"></i></div>
+                                    <div class="notif-body">
+                                        <p>Disease risk elevated — check your tomatoes</p>
+                                        <span>2 hours ago</span>
+                                    </div>
+                                </div>
+                                <div class="notif-item unread">
+                                    <div class="notif-icon-wrap info"><i class="fas fa-tint"></i></div>
+                                    <div class="notif-body">
+                                        <p>Watering reminder for your Maize crop</p>
+                                        <span>4 hours ago</span>
+                                    </div>
+                                </div>
+                                <div class="notif-item">
+                                    <div class="notif-icon-wrap success"><i class="fas fa-check-circle"></i></div>
+                                    <div class="notif-body">
+                                        <p>Scan report generated successfully</p>
+                                        <span>Yesterday</span>
+                                    </div>
+                                </div>
+                                <div class="notif-item">
+                                    <div class="notif-icon-wrap info"><i class="fas fa-cloud-sun"></i></div>
+                                    <div class="notif-body">
+                                        <p>Weather forecast updated for your region</p>
+                                        <span>2 days ago</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="panel-footer">
+                                <a href="{{ url_for('history.index') }}">View all activity →</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="user-profile-wrapper" id="userProfileWrapper">
+                        <button class="user-profile-btn" id="userProfileBtn">
+                            <div class="navbar-avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+                            <div class="navbar-user-info">
+                                <span class="navbar-username">{{ session.get('username', 'User') }}</span>
+                                <span class="navbar-role">Farmer</span>
+                            </div>
+                            <i class="fas fa-chevron-down chevron-icon"></i>
+                        </button>
+                        <div class="user-dropdown-panel" id="userDropdownPanel">
+                            <div class="dropdown-profile-head">
+                                <div class="dropdown-big-avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+                                <div>
+                                    <p class="dropdown-uname">{{ session.get('username', 'User') }}</p>
+                                    <p class="dropdown-uemail">{{ session.get('email', '') }}</p>
+                                </div>
+                            </div>
+                            <div class="dropdown-items">
+                                <a href="{{ url_for('settings.index') }}" class="dropdown-item-link">
+                                    <i class="fas fa-user-circle"></i> My Profile
+                                </a>
+                                <a href="{{ url_for('settings.index') }}" class="dropdown-item-link">
+                                    <i class="fas fa-cog"></i> Settings
+                                </a>
+                                <a href="{{ url_for('reports.index') }}" class="dropdown-item-link">
+                                    <i class="fas fa-chart-line"></i> Reports
+                                </a>
+                                <hr>
+                                <a href="{{ url_for('auth.logout') }}" class="dropdown-item-link danger">
+                                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="page-content" id="pageContent">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-msg flash-{{ category }}">
+                                <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'error' %}fa-exclamation-circle{% elif category == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %}"></i>
+                                <span>{{ message }}</span>
+                                <button class="flash-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+                            </div>
+                        {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Sidebar overlay for mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- FAB -->
+    <div class="fab-container" id="fabContainer">
+        <button class="fab-main-btn" id="fabMainBtn" title="Quick actions">
+            <i class="fas fa-plus fab-icon"></i>
+        </button>
+        <div class="fab-options" id="fabOptions">
+            <a href="{{ url_for('scanner.index') }}" class="fab-option ripple" data-tip="Quick Scan">
+                <i class="fas fa-microscope"></i>
+            </a>
+            <a href="{{ url_for('plants.add') }}" class="fab-option ripple" data-tip="Add Plant">
+                <i class="fas fa-seedling"></i>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

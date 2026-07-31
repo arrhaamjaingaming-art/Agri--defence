@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Overview of your farm health and activity</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('scanner.index') }}" class="btn btn-primary ripple">
+            <i class="fas fa-microscope"></i> Quick Scan
+        </a>
+        <a href="{{ url_for('plants.add') }}" class="btn btn-outline ripple">
+            <i class="fas fa-plus"></i> Add Plant
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card glass" style="--accent: #4CAF50">
+        <div class="stat-icon-wrap green">
+            <i class="fas fa-seedling"></i>
+        </div>
+        <div class="stat-body">
+            <p class="stat-label">Total Plants</p>
+            <h2 class="stat-value counter" data-target="{{ stats.total_plants }}">0</h2>
+            <p class="stat-change positive"><i class="fas fa-arrow-up"></i> Active crops</p>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-seedling"></i></div>
+    </div>
+
+    <div class="stat-card glass" style="--accent: #2196F3">
+        <div class="stat-icon-wrap blue">
+            <i class="fas fa-microscope"></i>
+        </div>
+        <div class="stat-body">
+            <p class="stat-label">Total Scans</p>
+            <h2 class="stat-value counter" data-target="{{ stats.total_scans }}">0</h2>
+            <p class="stat-change neutral"><i class="fas fa-chart-line"></i> AI analyses</p>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-microscope"></i></div>
+    </div>
+
+    <div class="stat-card glass" style="--accent: #F44336">
+        <div class="stat-icon-wrap red">
+            <i class="fas fa-virus"></i>
+        </div>
+        <div class="stat-body">
+            <p class="stat-label">Diseases Found</p>
+            <h2 class="stat-value counter" data-target="{{ stats.diseases_found }}">0</h2>
+            <p class="stat-change {% if stats.diseases_found == 0 %}positive{% else %}negative{% endif %}">
+                <i class="fas {% if stats.diseases_found == 0 %}fa-check{% else %}fa-exclamation-triangle{% endif %}"></i>
+                {% if stats.diseases_found == 0 %}All clear{% else %}Requires attention{% endif %}
+            </p>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-virus"></i></div>
+    </div>
+
+    <div class="stat-card glass" style="--accent: #8BC34A">
+        <div class="stat-icon-wrap lime">
+            <i class="fas fa-heart"></i>
+        </div>
+        <div class="stat-body">
+            <p class="stat-label">Healthy Plants</p>
+            <h2 class="stat-value counter" data-target="{{ stats.healthy_plants }}">0</h2>
+            <p class="stat-change positive"><i class="fas fa-smile"></i> Thriving</p>
+        </div>
+        <div class="stat-bg-icon"><i class="fas fa-heart"></i></div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="dashboard-grid">
+    <!-- Weekly Scan Activity -->
+    <div class="dash-card chart-card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Weekly Scan Activity</h3>
+                <p class="card-subtitle">Scans performed over last 7 days</p>
+            </div>
+            <div class="card-actions">
+                <button class="btn-ghost small active" onclick="switchChartType('weekly', 'bar', this)">Bar</button>
+                <button class="btn-ghost small" onclick="switchChartType('weekly', 'line', this)">Line</button>
+            </div>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="weeklyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Plant Health Donut -->
+    <div class="dash-card chart-card small-chart">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Plant Health Status</h3>
+                <p class="card-subtitle">Distribution by condition</p>
+            </div>
+        </div>
+        {% if health_values %}
+        <div class="chart-wrapper donut-wrap">
+            <canvas id="healthChart"></canvas>
+        </div>
+        <div class="chart-legend" id="healthLegend"></div>
+        {% else %}
+        <div class="empty-chart">
+            <i class="fas fa-chart-pie"></i>
+            <p>Add plants to see health distribution</p>
+            <a href="{{ url_for('plants.add') }}" class="btn btn-primary small">Add Plant</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="dashboard-grid three-col">
+    <!-- Recent Activity -->
+    <div class="dash-card activity-card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-stream"></i> Recent Activity</h3>
+            <a href="{{ url_for('history.index') }}" class="btn-link">View all →</a>
+        </div>
+        <div class="activity-timeline">
+            {% if recent_activities %}
+                {% for activity in recent_activities %}
+                <div class="timeline-item">
+                    <div class="timeline-dot {{ activity.color }}">
+                        <i class="fas {{ activity.icon }}"></i>
+                    </div>
+                    <div class="timeline-content">
+                        <p class="timeline-action">{{ activity.action }}</p>
+                        <p class="timeline-desc">{{ activity.description }}</p>
+                        <span class="timeline-time">{{ activity.created_at[:16] }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state small">
+                <i class="fas fa-history"></i>
+                <p>No activity yet. Start by scanning a plant!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions + Tip of Day -->
+    <div class="dash-card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-bolt"></i> Quick Actions</h3>
+        </div>
+        <div class="quick-actions-grid">
+            <a href="{{ url_for('scanner.index') }}" class="quick-action-btn ripple">
+                <div class="qa-icon green"><i class="fas fa-microscope"></i></div>
+                <span>Scan Plant</span>
+            </a>
+            <a href="{{ url_for('plants.add') }}" class="quick-action-btn ripple">
+                <div class="qa-icon blue"><i class="fas fa-plus-circle"></i></div>
+                <span>Add Plant</span>
+            </a>
+            <a href="{{ url_for('reports.index') }}" class="quick-action-btn ripple">
+                <div class="qa-icon purple"><i class="fas fa-file-alt"></i></div>
+                <span>View Report</span>
+            </a>
+            <a href="{{ url_for('history.index') }}" class="quick-action-btn ripple">
+                <div class="qa-icon orange"><i class="fas fa-history"></i></div>
+                <span>History</span>
+            </a>
+        </div>
+
+        <div class="tip-card">
+            <div class="tip-header">
+                <i class="fas fa-lightbulb tip-icon"></i>
+                <h4>Tip of the Day</h4>
+            </div>
+            <p>{{ tip_of_day.tip }}</p>
+        </div>
+
+        <!-- Weather Widget -->
+        <div class="weather-widget">
+            <div class="weather-header">
+                <i class="fas fa-cloud-sun"></i>
+                <span>Weather Forecast</span>
+                <span class="weather-badge">Live</span>
+            </div>
+            <div class="weather-body">
+                <div class="weather-main">
+                    <span class="weather-icon-big">⛅</span>
+                    <div>
+                        <p class="weather-temp">24°C</p>
+                        <p class="weather-desc">Partly Cloudy</p>
+                    </div>
+                </div>
+                <div class="weather-details">
+                    <div class="weather-detail">
+                        <i class="fas fa-tint"></i>
+                        <span>68% Humidity</span>
+                    </div>
+                    <div class="weather-detail">
+                        <i class="fas fa-wind"></i>
+                        <span>12 km/h Wind</span>
+                    </div>
+                    <div class="weather-detail">
+                        <i class="fas fa-sun"></i>
+                        <span>UV Index: 6</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Reminders -->
+    <div class="dash-card reminders-card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-bell"></i> Upcoming Reminders</h3>
+            <a href="{{ url_for('settings.index') }}" class="btn-link">Manage →</a>
+        </div>
+        {% if upcoming_reminders %}
+        <div class="reminders-list">
+            {% for reminder in upcoming_reminders %}
+            <div class="reminder-item">
+                <div class="reminder-icon-wrap {{ 'water' if reminder.reminder_type == 'water' else 'task' }}">
+                    <i class="fas {{ 'fa-tint' if reminder.reminder_type == 'water' else 'fa-tasks' }}"></i>
+                </div>
+                <div class="reminder-body">
+                    <p class="reminder-title">{{ reminder.title }}</p>
+                    {% if reminder.plant_name %}
+                    <p class="reminder-plant"><i class="fas fa-leaf"></i> {{ reminder.plant_name }}</p>
+                    {% endif %}
+                    <p class="reminder-date">
+                        <i class="fas fa-calendar"></i>
+                        {{ reminder.reminder_date or 'No date set' }}
+                    </p>
+                </div>
+                <span class="reminder-type-badge {{ reminder.reminder_type }}">{{ reminder.reminder_type }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state small">
+            <i class="fas fa-calendar-check"></i>
+            <p>No upcoming reminders</p>
+        </div>
+        {% endif %}
+
+        <!-- Recent Scans Preview -->
+        {% if recent_scans %}
+        <div class="card-header" style="margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid var(--border)">
+            <h3 class="card-title"><i class="fas fa-clock"></i> Recent Scans</h3>
+            <a href="{{ url_for('history.index') }}" class="btn-link">All →</a>
+        </div>
+        <div class="recent-scans-list">
+            {% for scan in recent_scans %}
+            <div class="recent-scan-item">
+                <div class="scan-status-dot {{ 'healthy' if scan.is_healthy else 'diseased' }}"></div>
+                <div class="scan-info">
+                    <p class="scan-plant">{{ scan.plant_name or 'Unknown' }}</p>
+                    <p class="scan-disease">{{ scan.disease_name or 'N/A' }}</p>
+                </div>
+                <span class="scan-conf">{{ scan.confidence }}%</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const weeklyData = {{ weekly_scans | tojson }};
+const healthLabels = {{ health_labels | tojson }};
+const healthValues = {{ health_values | tojson }};
+const healthColors = {{ health_colors | tojson }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Weekly chart
+    const wCtx = document.getElementById('weeklyChart');
+    if (wCtx) {
+        const today = new Date();
+        const labels = [];
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(today);
+            d.setDate(d.getDate() - i);
+            labels.push(d.toLocaleDateString('en-US', {weekday:'short', day:'numeric'}));
+        }
+        window.weeklyChart = new Chart(wCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Scans',
+                    data: weeklyData,
+                    backgroundColor: 'rgba(76, 175, 80, 0.7)',
+                    borderColor: '#4CAF50',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, color: getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() },
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    x: {
+                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    // Health donut chart
+    const hCtx = document.getElementById('healthChart');
+    if (hCtx && healthValues.length > 0) {
+        window.healthChart = new Chart(hCtx, {
+            type: 'doughnut',
+            data: {
+                labels: healthLabels,
+                datasets: [{
+                    data: healthValues,
+                    backgroundColor: healthColors,
+                    borderWidth: 3,
+                    borderColor: 'var(--card-bg)',
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ${ctx.label}: ${ctx.raw} plants`
+                        }
+                    }
+                }
+            }
+        });
+
+        // Custom legend
+        const legendEl = document.getElementById('healthLegend');
+        if (legendEl) {
+            healthLabels.forEach((label, i) => {
+                legendEl.innerHTML += `
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background:${healthColors[i]}"></span>
+                        <span>${label}</span>
+                        <strong>${healthValues[i]}</strong>
+                    </div>`;
+            });
+        }
+    }
+
+    // Animated counters
+    document.querySelectorAll('.counter').forEach(el => {
+        const target = parseInt(el.dataset.target) || 0;
+        let current = 0;
+        const step = Math.max(1, Math.ceil(target / 40));
+        const timer = setInterval(() => {
+            current = Math.min(current + step, target);
+            el.textContent = current;
+            if (current >= target) clearInterval(timer);
+        }, 30);
+    });
+});
+
+function switchChartType(chartName, type, btn) {
+    if (window.weeklyChart) {
+        window.weeklyChart.config.type = type;
+        if (type === 'line') {
+            window.weeklyChart.data.datasets[0].fill = true;
+            window.weeklyChart.data.datasets[0].tension = 0.4;
+            window.weeklyChart.data.datasets[0].backgroundColor = 'rgba(76,175,80,0.15)';
+        } else {
+            window.weeklyChart.data.datasets[0].fill = false;
+            window.weeklyChart.data.datasets[0].backgroundColor = 'rgba(76,175,80,0.7)';
+        }
+        window.weeklyChart.destroy();
+        // Re-render with same ctx
+    }
+    document.querySelectorAll('.card-actions .btn-ghost').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+</script>
+{% endblock %}

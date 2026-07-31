@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block title %}Settings — Agri Defence V3{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Settings</h1>
+        <p class="page-subtitle">Manage your account and application preferences</p>
+    </div>
+</div>
+
+<div class="settings-layout">
+    <!-- Settings Sidebar -->
+    <div class="settings-nav-card dash-card">
+        <div class="settings-profile-head">
+            <div class="settings-big-avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+            <div>
+                <p class="settings-display-name">{{ user.full_name or user.username }}</p>
+                <p class="settings-display-email">{{ user.email }}</p>
+                <span class="badge badge-success small">Farmer</span>
+            </div>
+        </div>
+        <nav class="settings-tabs-nav">
+            <button class="settings-tab-btn active" onclick="showTab('profile', this)">
+                <i class="fas fa-user"></i> Profile
+            </button>
+            <button class="settings-tab-btn" onclick="showTab('password', this)">
+                <i class="fas fa-lock"></i> Password
+            </button>
+            <button class="settings-tab-btn" onclick="showTab('preferences', this)">
+                <i class="fas fa-palette"></i> Preferences
+            </button>
+            <button class="settings-tab-btn" onclick="showTab('notifications', this)">
+                <i class="fas fa-bell"></i> Notifications
+            </button>
+        </nav>
+    </div>
+
+    <!-- Settings Content -->
+    <div class="settings-content">
+        <!-- Profile Tab -->
+        <div class="settings-tab-content active" id="tab-profile">
+            <div class="dash-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-user-circle"></i> Profile Information</h3>
+                </div>
+                <form action="{{ url_for('settings.update_profile') }}" method="POST" class="settings-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-user input-icon"></i>
+                                <input type="text" name="full_name" class="form-input"
+                                    value="{{ user.full_name or '' }}" placeholder="Your full name">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Username *</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-at input-icon"></i>
+                                <input type="text" name="username" class="form-input"
+                                    value="{{ user.username }}" required>
+                            </div>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Email Address *</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-envelope input-icon"></i>
+                                <input type="email" name="email" class="form-input"
+                                    value="{{ user.email }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary ripple">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="dash-card danger-zone-card">
+                <div class="card-header">
+                    <h3 class="card-title danger-title"><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
+                </div>
+                <p>Permanently delete your account and all associated data. This action cannot be undone.</p>
+                <button class="btn btn-danger ripple" onclick="showToast('Account deletion requires support contact.', 'info')">
+                    <i class="fas fa-trash"></i> Delete Account
+                </button>
+            </div>
+        </div>
+
+        <!-- Password Tab -->
+        <div class="settings-tab-content" id="tab-password">
+            <div class="dash-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-shield-alt"></i> Change Password</h3>
+                </div>
+                <form action="{{ url_for('settings.change_password') }}" method="POST" class="settings-form">
+                    <div class="form-group">
+                        <label class="form-label">Current Password</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-lock input-icon"></i>
+                            <input type="password" name="current_password" class="form-input"
+                                placeholder="Enter current password" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">New Password</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-key input-icon"></i>
+                                <input type="password" name="new_password" id="newPass" class="form-input"
+                                    placeholder="Min. 6 characters" required minlength="6">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Confirm New Password</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-key input-icon"></i>
+                                <input type="password" name="confirm_password" id="confirmNewPass" class="form-input"
+                                    placeholder="Repeat new password" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary ripple">
+                            <i class="fas fa-lock"></i> Update Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Preferences Tab -->
+        <div class="settings-tab-content" id="tab-preferences">
+            <div class="dash-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-palette"></i> App Preferences</h3>
+                </div>
+                <form action="{{ url_for('settings.update_preferences') }}" method="POST" class="settings-form">
+                    <div class="pref-section">
+                        <h4 class="pref-section-title">Appearance</h4>
+                        <div class="theme-selector">
+                            <label class="theme-option {% if user.theme == 'light' %}active{% endif %}" data-theme="light">
+                                <input type="radio" name="theme" value="light" class="sr-only" {% if user.theme == 'light' %}checked{% endif %}>
+                                <div class="theme-preview light-preview">
+                                    <div class="theme-preview-sidebar"></div>
+                                    <div class="theme-preview-content">
+                                        <div class="theme-preview-card"></div>
+                                        <div class="theme-preview-card"></div>
+                                    </div>
+                                </div>
+                                <span>Light Mode</span>
+                                <i class="fas fa-check-circle theme-check"></i>
+                            </label>
+                            <label class="theme-option {% if user.theme == 'dark' %}active{% endif %}" data-theme="dark">
+                                <input type="radio" name="theme" value="dark" class="sr-only" {% if user.theme == 'dark' %}checked{% endif %}>
+                                <div class="theme-preview dark-preview">
+                                    <div class="theme-preview-sidebar"></div>
+                                    <div class="theme-preview-content">
+                                        <div class="theme-preview-card"></div>
+                                        <div class="theme-preview-card"></div>
+                                    </div>
+                                </div>
+                                <span>Dark Mode</span>
+                                <i class="fas fa-check-circle theme-check"></i>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pref-section">
+                        <h4 class="pref-section-title">Language</h4>
+                        <div class="input-wrapper" style="max-width:280px">
+                            <i class="fas fa-globe input-icon"></i>
+                            <select name="language" class="form-input form-select">
+                                {% for lang in languages %}
+                                <option value="{{ lang.code }}" {% if user.language == lang.code %}selected{% endif %}>
+                                    {{ lang.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary ripple">
+                            <i class="fas fa-save"></i> Save Preferences
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Notifications Tab -->
+        <div class="settings-tab-content" id="tab-notifications">
+            <div class="dash-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-bell"></i> Notification Settings</h3>
+                </div>
+                <form action="{{ url_for('settings.update_preferences') }}" method="POST" class="settings-form">
+                    <input type="hidden" name="language" value="{{ user.language or 'en' }}">
+                    <input type="hidden" name="theme" value="{{ user.theme or 'light' }}">
+
+                    <div class="notif-settings-list">
+                        <div class="notif-setting-item">
+                            <div class="notif-setting-info">
+                                <i class="fas fa-envelope notif-icon-sm blue"></i>
+                                <div>
+                                    <p class="notif-setting-title">Email Notifications</p>
+                                    <p class="notif-setting-desc">Receive scan results and disease alerts via email</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="notifications_email" value="1"
+                                    {% if user.notifications_email %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="notif-setting-item">
+                            <div class="notif-setting-info">
+                                <i class="fas fa-bell notif-icon-sm green"></i>
+                                <div>
+                                    <p class="notif-setting-title">Push Notifications</p>
+                                    <p class="notif-setting-desc">Get browser push notifications for reminders and alerts</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="notifications_push" value="1"
+                                    {% if user.notifications_push %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="notif-setting-item">
+                            <div class="notif-setting-info">
+                                <i class="fas fa-virus notif-icon-sm red"></i>
+                                <div>
+                                    <p class="notif-setting-title">Disease Alerts</p>
+                                    <p class="notif-setting-desc">Immediate alerts when disease is detected in your plants</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="notif-setting-item">
+                            <div class="notif-setting-info">
+                                <i class="fas fa-calendar notif-icon-sm orange"></i>
+                                <div>
+                                    <p class="notif-setting-title">Reminder Notifications</p>
+                                    <p class="notif-setting-desc">Watering, fertilizing, and other care reminders</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary ripple">
+                            <i class="fas fa-save"></i> Save Notifications
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tabName, btn) {
+    document.querySelectorAll('.settings-tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.settings-tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    btn.classList.add('active');
+}
+
+// Theme selector visual
+document.querySelectorAll('.theme-option').forEach(opt => {
+    opt.addEventListener('click', function() {
+        document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+
+// Check URL hash for tab
+const hash = window.location.hash.replace('#', '');
+if (hash) {
+    const btn = document.querySelector(`[onclick="showTab('${hash}', this)"]`);
+    if (btn) showTab(hash, btn);
+}
+</script>
+{% endblock %}
